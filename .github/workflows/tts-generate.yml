@@ -1,0 +1,72 @@
+name: 🎙️ TTS Voice Generator
+
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "Text to synthesize (keep it short — ~40 words max for ≤15 sec audio)"
+        required: true
+        default: "Hello, this is my cloned voice speaking through GitHub Actions."
+      output_name:
+        description: "Output filename (without extension)"
+        required: false
+        default: "output"
+
+jobs:
+  generate-audio:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 🐍 Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: 💾 Restore XTTS v2 model cache
+        id: cache-xtts
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/tts
+          key: xtts-v2-model-v1
+
+      - name: 📦 Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libsndfile1 espeak-ng
+
+      - name: 📦 Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install coqui-tts soundfile pydub
+
+      - name: 🎙️ Generate voice audio
+        env:
+          INPUT_TEXT: ${{ github.event.inputs.text }}
+          OUTPUT_NAME: ${{ github.event.inputs.output_name }}
+        run: |
+          python scripts/generate_tts.py \
+            --text "$INPUT_TEXT" \
+            --output "$OUTPUT_NAME" \
+            --language en \
+            --speaker voice_sample/reference.wav \
+            --max-seconds 15
+
+      - name: 💾 Save XTTS v2 model to cache
+        if: steps.cache-xtts.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/tts
+          key: xtts-v2-model-v1
+
+      - name: 📤 Commit generated audio back to repo
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "🎙️ Generated TTS audio: ${{ github.event.inputs.output_name }}.wav"
+          file_pattern: "outputs/*.wav"
+          commit_user_name: "GitHub Actions Bot"
+          commit_user_email: "actions@github.com"
