@@ -43,8 +43,8 @@ jobs:
       - name: Install Python dependencies
         run: |
           pip install --upgrade pip
-          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install coqui-tts soundfile
+          pip install "torch==2.4.0" "torchaudio==2.4.0" --index-url https://download.pytorch.org/whl/cpu
+          pip install "coqui-tts[codec]" soundfile
 
       - name: Generate voice audio
         env:
