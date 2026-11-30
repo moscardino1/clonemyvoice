@@ -50,6 +50,7 @@ jobs:
         env:
           INPUT_TEXT: ${{ github.event.inputs.text }}
           OUTPUT_NAME: ${{ github.event.inputs.output_name }}
+          COQUI_TOS_AGREED: "1"
         run: |
           python scripts/generate_tts.py \
             --text "$INPUT_TEXT" \
